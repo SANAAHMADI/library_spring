@@ -3,7 +3,7 @@ package com.sana;
 
 import com.sana.config.AppConfig;
 import com.sana.exception.LibraryExceptionHandler;
-import com.sana.library.LibraryMenu;
+import com.sana.libraryConsoleMenu.LibraryMenu;
 import com.sana.service.BookService;
 import com.sana.service.MemberService;
 import com.sana.service.BorrowService;

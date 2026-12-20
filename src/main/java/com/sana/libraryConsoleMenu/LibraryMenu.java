@@ -1,4 +1,4 @@
-package com.sana.library;
+package com.sana.libraryConsoleMenu;
 
 import com.sana.dto.book.BookCreateRequestDto;
 import com.sana.dto.book.BookResponseDto;
