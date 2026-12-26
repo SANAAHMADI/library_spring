@@ -10,16 +10,12 @@ public class GlobalExceptionHandler {
 
         switch (exception) {
             case LibraryException libraryException -> {
-
-                System.out.println("\n[LIBRARY ERROR]");
                 System.out.println(libraryException.getMessage());
             }
             case NumberFormatException numberFormatException -> {
-                System.out.println("\n[INPUT ERROR]");
                 System.out.println(numberFormatException.getMessage());
             }
             case IllegalArgumentException illegalArgumentException -> {
-                System.out.println("\n[INVALID ARGUMENT]");
                 System.out.println(illegalArgumentException.getMessage());
             }
             default -> handleUnexpectedException(exception);
