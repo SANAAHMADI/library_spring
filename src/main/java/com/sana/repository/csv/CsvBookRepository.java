@@ -74,7 +74,6 @@ public class CsvBookRepository implements BookRepository {
                     new FileReader(file)
             );
 
-            // Radif aval header ast
             for (int i = 1; i < rows.size(); i++) {
                 String[] data = rows.get(i);
 
