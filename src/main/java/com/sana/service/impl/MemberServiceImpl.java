@@ -6,13 +6,13 @@ import com.sana.service.MemberService;
 import com.sana.dto.member.MemberCreateRequestDto;
 import com.sana.dto.member.MemberResponseDto;
 import com.sana.dto.member.MemberUpdateRequestDto;
-import com.sana.exception.LibraryExceptions.LibraryException;
+import com.sana.exception.LibraryException;
 import com.sana.model.Member;
 import com.sana.service.validator.MemberValidator;
 import com.sana.util.LibraryIdGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Qualifier;
-import com.sana.exception.LibraryExceptions.MemberNotFoundException;
+import com.sana.exception.MemberNotFoundException;
 
 import java.util.List;
 

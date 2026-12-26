@@ -5,15 +5,14 @@ import com.sana.repository.BorrowRepository;
 import com.sana.service.*;
 import com.sana.service.BorrowService;
 import com.sana.dto.borrow.BorrowResponseDto;
-import com.sana.exception.LibraryExceptions.LibraryException;
+import com.sana.exception.LibraryException;
+import com.sana.exception.BorrowNotFoundException;
 import com.sana.model.Borrow;
 import com.sana.util.LibraryIdGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Qualifier;
 import com.sana.service.validator.BorrowValidator;
-import com.sana.exception.LibraryExceptions.BorrowNotFoundException;
-import com.sana.exception.LibraryExceptions.InvalidBorrowException;
-import com.sana.exception.LibraryExceptions.LibraryException;
+import com.sana.exception.InvalidBorrowException;
 
 import java.time.LocalDate;
 import java.util.List;

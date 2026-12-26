@@ -1,7 +1,7 @@
 
 package com.sana.service.validator;
 
-import com.sana.exception.LibraryExceptions.InvalidMemberException;
+import com.sana.exception.InvalidMemberException;
 import org.springframework.stereotype.Component;
 
 @Component
