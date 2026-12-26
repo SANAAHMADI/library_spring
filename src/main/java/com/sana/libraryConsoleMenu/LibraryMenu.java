@@ -18,7 +18,7 @@ import com.sana.service.MemberService;
 import com.sana.util.LibraryInputReader;
 import org.springframework.stereotype.Component;
 
-import com.sana.exception.LibraryExceptions.LibraryException;
+import com.sana.exception.LibraryException;
 
 import java.util.List;
 import java.util.Scanner;

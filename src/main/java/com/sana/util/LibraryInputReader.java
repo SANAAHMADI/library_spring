@@ -1,7 +1,7 @@
 package com.sana.util;
 
 import com.sana.exception.GlobalExceptionHandler;
-import com.sana.exception.LibraryExceptions.LibraryException;
+import com.sana.exception.LibraryException;
 import com.sana.service.BookService;
 import com.sana.service.validator.BookValidator;
 import com.sana.service.validator.MemberValidator;
