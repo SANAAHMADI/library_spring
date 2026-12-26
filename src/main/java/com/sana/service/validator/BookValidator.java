@@ -1,7 +1,7 @@
 
 package com.sana.service.validator;
 
-import com.sana.exception.LibraryExceptions.InvalidBookException;
+import com.sana.exception.InvalidBookException;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;

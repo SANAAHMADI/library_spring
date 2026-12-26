@@ -2,7 +2,7 @@
 package com.sana.service.validator;
 
 import org.springframework.stereotype.Component;
-import com.sana.exception.LibraryExceptions.InvalidBorrowException;
+import com.sana.exception.InvalidBorrowException;
 
 import java.time.LocalDate;
 
