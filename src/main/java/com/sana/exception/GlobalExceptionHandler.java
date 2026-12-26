@@ -1,7 +1,6 @@
 
 package com.sana.exception;
 
-import com.sana.exception.LibraryExceptions.LibraryException;
 import org.springframework.stereotype.Component;
 
 @Component
