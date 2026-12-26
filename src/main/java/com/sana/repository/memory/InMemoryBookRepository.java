@@ -3,9 +3,13 @@ package com.sana.repository.memory;
 
 import com.sana.repository.BookRepository;
 import com.sana.model.Book;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Repository;
 
 import java.util.*;
 
+@Repository
+@Profile("memory")
 public class InMemoryBookRepository implements BookRepository {
 
     private final Map<Long, Book> books = new LinkedHashMap<>();

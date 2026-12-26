@@ -1,37 +1,13 @@
 
-package com.sana.exception;
+package com.sana.service.validator;
+
+import com.sana.exception.LibraryExceptions.InvalidBookException;
+import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
-public class LibraryExceptionHandler {
-
-    public static class LibraryException extends RuntimeException {
-
-        public LibraryException(String message) {
-            super(message);
-        }
-    }
-
-    public static class InvalidBookException extends LibraryException {
-
-        public InvalidBookException(String message) {
-            super(message);
-        }
-    }
-
-    public static class DuplicateIsbnException extends LibraryException {
-
-        public DuplicateIsbnException(String isbn) {
-            super("A book with ISBN " + isbn + " already exists.");
-        }
-    }
-
-    public static class BookNotFoundException extends LibraryException {
-
-        public BookNotFoundException(String message) {
-            super(message);
-        }
-    }
+@Component
+public class BookValidator {
 
     public void validateRequiredField(String value, String fieldName) {
 
@@ -48,7 +24,7 @@ public class LibraryExceptionHandler {
             String fieldName
     ) {
 
-        if (value.trim().length() > maxLength) {
+        if (value != null && value.trim().length() > maxLength) {
             throw new InvalidBookException(
                     fieldName + " cannot exceed " + maxLength + " characters!"
             );

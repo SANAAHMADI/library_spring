@@ -10,18 +10,20 @@ import com.sana.dto.member.MemberCreateRequestDto;
 import com.sana.dto.member.MemberResponseDto;
 import com.sana.dto.member.MemberUpdateRequestDto;
 
-import com.sana.exception.LibraryExceptionHandler;
-import com.sana.exception.LibraryExceptionHandler.LibraryException;
-
+import com.sana.exception.GlobalExceptionHandler;
 import com.sana.service.BookService;
 import com.sana.service.BorrowService;
 import com.sana.service.MemberService;
 
 import com.sana.util.LibraryInputReader;
+import org.springframework.stereotype.Component;
+
+import com.sana.exception.LibraryExceptions.LibraryException;
 
 import java.util.List;
 import java.util.Scanner;
 
+@Component
 public class LibraryMenu {
 
     private final Scanner scanner;
@@ -30,24 +32,21 @@ public class LibraryMenu {
     private final MemberService memberService;
     private final BorrowService borrowService;
     private final LibraryInputReader inputReader;
+    private final GlobalExceptionHandler exceptionHandler;
 
     public LibraryMenu(
             Scanner scanner,
             BookService bookService,
             MemberService memberService,
             BorrowService borrowService,
-            LibraryExceptionHandler exceptionHandler
+            LibraryInputReader inputReader, GlobalExceptionHandler exceptionHandler
     ) {
         this.scanner = scanner;
         this.bookService = bookService;
         this.memberService = memberService;
         this.borrowService = borrowService;
-
-        this.inputReader = new LibraryInputReader(
-                scanner,
-                exceptionHandler,
-                bookService
-        );
+        this.inputReader = inputReader;
+        this.exceptionHandler = exceptionHandler;
     }
 
     public void start() {
@@ -56,50 +55,41 @@ public class LibraryMenu {
 
         while (running) {
 
-            showMainMenu();
+            try {
+                showMainMenu();
 
-            System.out.print("Enter your choice: ");
+                System.out.print("Enter your choice: ");
 
-            String choice = scanner.nextLine();
+                String choice = scanner.nextLine();
 
-            switch (choice) {
+                switch (choice) {
 
-                case "1" -> registerBook();
+                    case "1" -> registerBook();
+                    case "2" -> showAllBooks();
+                    case "3" -> findBook();
+                    case "4" -> updateBook();
+                    case "5" -> deleteBook();
+                    case "6" -> registerMember();
+                    case "7" -> showAllMembers();
+                    case "8" -> findMember();
+                    case "9" -> updateMember();
+                    case "10" -> deleteMember();
+                    case "11" -> borrowBook();
+                    case "12" -> returnBook();
+                    case "13" -> showCurrentlyBorrowedBooks();
+                    case "14" -> showBookBorrowingHistory();
+                    case "15" -> showMemberBorrowingHistory();
 
-                case "2" -> showAllBooks();
+                    case "0" -> {
+                        System.out.println("Goodbye!");
+                        running = false;
+                    }
 
-                case "3" -> findBook();
-
-                case "4" -> updateBook();
-
-                case "5" -> deleteBook();
-
-                case "6" -> registerMember();
-
-                case "7" -> showAllMembers();
-
-                case "8" -> findMember();
-
-                case "9" -> updateMember();
-
-                case "10" -> deleteMember();
-
-                case "11" -> borrowBook();
-
-                case "12" -> returnBook();
-
-                case "13" -> showCurrentlyBorrowedBooks();
-
-                case "14" -> showBookBorrowingHistory();
-
-                case "15" -> showMemberBorrowingHistory();
-
-                case "0" -> {
-                    System.out.println("Goodbye!");
-                    running = false;
+                    default -> System.out.println("Invalid choice!");
                 }
 
-                default -> System.out.println("Invalid choice!");
+            } catch (Exception e) {
+                exceptionHandler.handleException(e);
             }
         }
     }
@@ -170,46 +160,47 @@ public class LibraryMenu {
             System.out.println(response);
 
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
     private void showAllBooks() {
-
         System.out.println("\n========== ALL BOOKS ==========");
 
-        List<BookResponseDto> books = bookService.getAllBooks();
+        try {
+            List<BookResponseDto> books = bookService.getAllBooks();
 
-        if (books.isEmpty()) {
-            System.out.println("No books found.");
-            return;
-        }
+            if (books.isEmpty()) {
+                System.out.println("No books found.");
+                return;
+            }
 
-        for (BookResponseDto book : books) {
+            for (BookResponseDto book : books) {
+                System.out.println("-------------------------------");
+                System.out.println(book);
+            }
+
             System.out.println("-------------------------------");
-            System.out.println(book);
-        }
+            System.out.println("Total Books: " + books.size());
 
-        System.out.println("-------------------------------");
-        System.out.println("Total Books: " + books.size());
+        } catch (LibraryException e) {
+            exceptionHandler.handleException(e);
+        }
     }
 
     private void findBook() {
         System.out.println("\n========== FIND BOOK ==========");
 
         try {
-            System.out.print("Enter book ID: ");
-            Long id = Long.parseLong(scanner.nextLine());
+            Long id = inputReader.readId("Enter book ID: ");
 
             BookResponseDto book = bookService.getBookById(id);
 
             System.out.println("\nBook found successfully!");
             System.out.println(book);
 
-        } catch (NumberFormatException e) {
-            System.out.println("Error: Please enter a valid numeric ID.");
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
@@ -219,8 +210,7 @@ public class LibraryMenu {
         System.out.println("\n========== UPDATE BOOK ==========");
 
         try {
-            System.out.print("Enter book ID: ");
-            Long id = Long.parseLong(scanner.nextLine());
+            Long id = inputReader.readId("Enter book ID: ");
 
             BookResponseDto existingBook = bookService.getBookById(id);
 
@@ -258,11 +248,8 @@ public class LibraryMenu {
             System.out.println("\nBook updated successfully!");
             System.out.println(updatedBook);
 
-        } catch (NumberFormatException e) {
-            System.out.println("Error: Please enter a valid numeric ID.");
-
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
@@ -271,8 +258,7 @@ public class LibraryMenu {
         System.out.println("\n========== DELETE BOOK ==========");
 
         try {
-            System.out.print("Enter book ID: ");
-            Long id = Long.parseLong(scanner.nextLine());
+            Long id = inputReader.readId("Enter book ID: ");
 
             BookResponseDto book = bookService.getBookById(id);
 
@@ -291,11 +277,8 @@ public class LibraryMenu {
 
             System.out.println("\nBook deleted successfully!");
 
-        } catch (NumberFormatException e) {
-            System.out.println("Error: Please enter a valid numeric ID.");
-
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
@@ -330,28 +313,33 @@ public class LibraryMenu {
             System.out.println(response);
 
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
     private void showAllMembers() {
 
         System.out.println("\n========== ALL MEMBERS ==========");
+        try {
 
-        List<MemberResponseDto> members = memberService.getAllMembers();
+            List<MemberResponseDto> members = memberService.getAllMembers();
 
-        if (members.isEmpty()) {
-            System.out.println("No members found.");
-            return;
-        }
+            if (members.isEmpty()) {
+                System.out.println("No members found.");
+                return;
+            }
 
-        for (MemberResponseDto member: members) {
+            for (MemberResponseDto member: members) {
+                System.out.println("-------------------------------");
+                System.out.println(member);
+            }
+
             System.out.println("-------------------------------");
-            System.out.println(member);
-        }
+            System.out.println("Total Members: " + members.size());
 
-        System.out.println("-------------------------------");
-        System.out.println("Total Members: " + members.size());
+        } catch (LibraryException e) {
+        exceptionHandler.handleException(e);
+        }
     }
 
 
@@ -359,18 +347,15 @@ public class LibraryMenu {
         System.out.println("\n========== FIND MEMBER ==========");
 
         try {
-            System.out.print("Enter member ID: ");
-            Long id = Long.parseLong(scanner.nextLine());
+            Long id = inputReader.readId("Enter member ID: ");
 
             MemberResponseDto member = memberService.getMemberById(id);
 
             System.out.println("\nMember found successfully!");
             System.out.println(member);
 
-        } catch (NumberFormatException e) {
-            System.out.println("Error: Please enter a valid numeric ID.");
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
@@ -379,8 +364,7 @@ public class LibraryMenu {
         System.out.println("\n========== UPDATE MEMBER ==========");
 
         try {
-            System.out.print("Enter member ID: ");
-            Long id = Long.parseLong(scanner.nextLine());
+            Long id = inputReader.readId("Enter member ID: ");
 
             MemberResponseDto existingMember = memberService.getMemberById(id);
 
@@ -415,11 +399,8 @@ public class LibraryMenu {
             System.out.println("\nMember updated successfully!");
             System.out.println(updatedMember);
 
-        } catch (NumberFormatException e) {
-            System.out.println("Error: Please enter a valid numeric ID.");
-
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
@@ -428,8 +409,7 @@ public class LibraryMenu {
         System.out.println("\n========== DELETE MEMBER ==========");
 
         try {
-            System.out.print("Enter member ID: ");
-            Long id = Long.parseLong(scanner.nextLine());
+            Long id = inputReader.readId("Enter member ID: ");
 
             MemberResponseDto member = memberService.getMemberById(id);
 
@@ -448,11 +428,8 @@ public class LibraryMenu {
 
             System.out.println("\nMember deleted successfully!");
 
-        } catch (NumberFormatException e) {
-            System.out.println("Error: Please enter a valid numeric ID.");
-
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
@@ -461,11 +438,9 @@ public class LibraryMenu {
         System.out.println("\n--- BORROW A BOOK ---");
 
         try {
-            System.out.print("Enter Book ID: ");
-            Long bookId = Long.parseLong(scanner.nextLine());
+            Long bookId = inputReader.readId("Enter book ID: ");
 
-            System.out.print("Enter Member ID: ");
-            Long memberId = Long.parseLong(scanner.nextLine());
+            Long memberId = inputReader.readId("Enter member ID: ");
 
             BorrowResponseDto loan = borrowService.borrowBook(bookId, memberId);
 
@@ -475,8 +450,8 @@ public class LibraryMenu {
             System.out.println("Member ID: " + loan.getMemberId());
             System.out.println("Borrow Date: " + loan.getBorrowDate());
 
-        } catch (LibraryException | NumberFormatException e) {
-            System.out.println("\nError: " + e.getMessage());
+        } catch (LibraryException e) {
+            exceptionHandler.handleException(e);
         }
     }
 
@@ -485,8 +460,7 @@ public class LibraryMenu {
         System.out.println("\n--- RETURN A BOOK ---");
 
         try {
-            System.out.print("Enter Loan ID: ");
-            Long loanId = Long.parseLong(scanner.nextLine());
+            Long loanId = inputReader.readId("Enter loan ID: ");
 
             BorrowResponseDto loan = borrowService.returnBook(loanId);
 
@@ -494,8 +468,8 @@ public class LibraryMenu {
             System.out.println("Loan ID: " + loan.getId());
             System.out.println("Return Date: " + loan.getReturnDate());
 
-        } catch (LibraryException | NumberFormatException e) {
-            System.out.println("\nError: " + e.getMessage());
+        } catch (LibraryException e) {
+            exceptionHandler.handleException(e);
         }
     }
 
@@ -528,15 +502,14 @@ public class LibraryMenu {
             System.out.println("----------------------------------------");
 
         } catch (LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+            exceptionHandler.handleException(e);
         }
     }
 
     private void showBookBorrowingHistory() {
 
         try {
-            System.out.print("\nEnter Book ID: ");
-            Long bookId = Long.parseLong(scanner.nextLine());
+            Long bookId = inputReader.readId("Enter book ID: ");
 
             List<BorrowResponseDto> loans =
                     borrowService.getBookBorrowingHistory(bookId);
@@ -565,16 +538,15 @@ public class LibraryMenu {
             }
             System.out.println("----------------------------------------");
 
-        } catch (NumberFormatException | LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+        } catch (LibraryException e) {
+            exceptionHandler.handleException(e);
         }
     }
 
     private void showMemberBorrowingHistory() {
 
         try {
-            System.out.print("\nEnter Member ID: ");
-            Long memberId = Long.parseLong(scanner.nextLine());
+            Long memberId = inputReader.readId("Enter member ID: ");
 
             List<BorrowResponseDto> loans =
                     borrowService.getMemberBorrowingHistory(memberId);
@@ -605,8 +577,8 @@ public class LibraryMenu {
             }
             System.out.println("----------------------------------------");
 
-        } catch (NumberFormatException | LibraryException e) {
-            System.out.println("Error: " + e.getMessage());
+        } catch (LibraryException e) {
+            exceptionHandler.handleException(e);
         }
     }
 }

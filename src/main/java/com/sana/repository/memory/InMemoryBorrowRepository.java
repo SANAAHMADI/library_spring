@@ -2,9 +2,13 @@ package com.sana.repository.memory;
 
 import com.sana.repository.BorrowRepository;
 import com.sana.model.Borrow;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Repository;
 
 import java.util.*;
 
+@Repository
+@Profile("memory")
 public class InMemoryBorrowRepository implements BorrowRepository {
 
     private final Map<Long, Borrow> loans = new LinkedHashMap<>();

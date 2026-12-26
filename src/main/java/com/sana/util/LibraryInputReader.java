@@ -1,26 +1,38 @@
 package com.sana.util;
 
-import com.sana.exception.LibraryExceptionHandler;
-import com.sana.exception.LibraryExceptionHandler.LibraryException;
+import com.sana.exception.GlobalExceptionHandler;
+import com.sana.exception.LibraryExceptions.LibraryException;
 import com.sana.service.BookService;
+import com.sana.service.validator.BookValidator;
+import com.sana.service.validator.MemberValidator;
+import org.springframework.stereotype.Component;
 
 import java.util.Scanner;
 
+@Component
 public class LibraryInputReader {
 
     private final Scanner scanner;
-    private final LibraryExceptionHandler exceptionHandler;
+    private final GlobalExceptionHandler exceptionHandler;
     private final BookService bookService;
+    private final BookValidator bookValidator;
+    private final MemberValidator memberValidator;
 
     public LibraryInputReader(
             Scanner scanner,
-            LibraryExceptionHandler exceptionHandler,
-            BookService bookService
+            GlobalExceptionHandler exceptionHandler,
+            BookService bookService,
+            BookValidator bookValidator,
+            MemberValidator memberValidator
     ) {
+
         this.scanner = scanner;
         this.exceptionHandler = exceptionHandler;
         this.bookService = bookService;
+        this.bookValidator = bookValidator;
+        this.memberValidator = memberValidator;
     }
+
 
     public String readRequiredString(
             String prompt,
@@ -34,8 +46,8 @@ public class LibraryInputReader {
             String input = scanner.nextLine();
 
             try {
-                exceptionHandler.validateRequiredField(input, fieldName);
-                exceptionHandler.validateLength(input, maxLength, fieldName);
+                bookValidator.validateRequiredField(input, fieldName);
+                bookValidator.validateLength(input, maxLength, fieldName);
 
                 return input.trim();
 
@@ -53,7 +65,7 @@ public class LibraryInputReader {
             String isbn = scanner.nextLine().trim();
 
             try {
-                exceptionHandler.validateIsbn(isbn);
+                bookValidator.validateIsbn(isbn);
 
                 if (checkRegistration) {
                     bookService.validateIsbnForRegistration(isbn);
@@ -75,12 +87,12 @@ public class LibraryInputReader {
             String input = scanner.nextLine();
 
             try {
-                int year = exceptionHandler.validateInteger(
+                int year = bookValidator.validateInteger(
                         input,
                         "Publication year"
                 );
 
-                exceptionHandler.validatePublicationYear(year);
+                bookValidator.validatePublicationYear(year);
 
                 return year;
 
@@ -98,19 +110,38 @@ public class LibraryInputReader {
             String input = scanner.nextLine();
 
             try {
-                int age = Integer.parseInt(input);
+                int age = Integer.parseInt(input.trim());
 
-                if (age < 18) {
-                    throw new LibraryException("Age cannot be less than 18.");
-                }
+                memberValidator.validateAge(age);
 
                 return age;
 
-            } catch (NumberFormatException e) {
-                System.out.println("Error: Age must be a valid number.");
+            } catch (NumberFormatException | LibraryException e) {
+                exceptionHandler.handleException(e);
+            }
+        }
+    }
 
-            } catch (LibraryException e) {
-                System.out.println("Error: " + e.getMessage());
+    public Long readId(String prompt) {
+
+        while (true) {
+
+            System.out.print(prompt);
+            String input = scanner.nextLine();
+
+            try {
+                long id = Long.parseLong(input.trim());
+
+                if (id <= 0) {
+                    throw new IllegalArgumentException(
+                            "ID must be greater than zero."
+                    );
+                }
+
+                return id;
+
+            } catch (IllegalArgumentException e) {
+                exceptionHandler.handleException(e);
             }
         }
     }

@@ -3,6 +3,9 @@ package com.sana.repository.csv;
 
 import com.sana.repository.BookRepository;
 import com.sana.model.Book;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Repository;
 
 import java.io.File;
 import java.io.FileReader;
@@ -12,11 +15,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+@Repository
+@Profile("csv")
 public class CsvBookRepository implements BookRepository {
 
     private final File file;
 
-    public CsvBookRepository(String directoryPath) {
+    public CsvBookRepository(@Value("${library.csv.directory:./data}") String directoryPath) {
         File directory = new File(directoryPath);
 
         if (!directory.exists() && !directory.mkdirs()) {

@@ -2,18 +2,18 @@
 package com.sana.service.impl;
 
 import com.sana.dto.book.BookCreateRequestDto;
-import com.sana.service.BookService;
 import com.sana.dto.book.BookResponseDto;
 import com.sana.dto.book.BookUpdateRequestDto;
-import com.sana.exception.LibraryExceptionHandler;
-import com.sana.exception.LibraryExceptionHandler.BookNotFoundException;
-import com.sana.exception.LibraryExceptionHandler.DuplicateIsbnException;
-import com.sana.exception.LibraryExceptionHandler.InvalidBookException;
+import com.sana.exception.LibraryExceptions.BookNotFoundException;
+import com.sana.exception.LibraryExceptions.DuplicateIsbnException;
+import com.sana.exception.LibraryExceptions.InvalidBookException;
 import com.sana.model.Book;
 import com.sana.repository.BookRepository;
+import com.sana.service.BookService;
+import com.sana.service.validator.BookValidator;
 import com.sana.util.LibraryIdGenerator;
-import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
@@ -22,17 +22,17 @@ public class BookServiceImpl implements BookService {
 
     private final BookRepository bookRepository;
     private final LibraryIdGenerator idGenerator;
-
-    private final LibraryExceptionHandler exceptionHandler;
+    private final BookValidator bookValidator;
 
     public BookServiceImpl(
             BookRepository bookRepository,
             @Qualifier("bookIdGenerator") LibraryIdGenerator idGenerator,
-            LibraryExceptionHandler exceptionHandler) {
+            BookValidator bookValidator
+    ) {
 
         this.bookRepository = bookRepository;
         this.idGenerator = idGenerator;
-        this.exceptionHandler = exceptionHandler;
+        this.bookValidator = bookValidator;
     }
 
     @Override
@@ -68,35 +68,56 @@ public class BookServiceImpl implements BookService {
 
         bookRepository.save(book);
 
-        return new BookResponseDto(
-                book.getId(),
-                book.getTitle(),
-                book.getAuthor(),
-                book.getIsbn(),
-                book.getPublicationYear()
-        );
+        return toResponseDto(book);
     }
 
     private void validateBookCreate(BookCreateRequestDto request) {
 
         if (request == null) {
-            throw new InvalidBookException("Book request cannot be null.");
+            throw new InvalidBookException(
+                    "Book request cannot be null."
+            );
         }
 
-        exceptionHandler.validateRequiredField(request.getTitle(), "Title");
-        exceptionHandler.validateLength(request.getTitle(), 150, "Title");
-
-        exceptionHandler.validateRequiredField(request.getAuthor(), "Author");
-        exceptionHandler.validateLength(request.getAuthor(), 100, "Author");
-
-        exceptionHandler.validateIsbn(request.getIsbn());
-
-        exceptionHandler.validatePublicationYear(request.getPublicationYear());
+        validateBookFields(
+                request.getTitle(),
+                request.getAuthor(),
+                request.getIsbn(),
+                request.getPublicationYear()
+        );
     }
 
+    private void validateBookUpdate(BookUpdateRequestDto request) {
 
-    private boolean isValidIsbn(String isbn) {
-        return isbn != null && isbn.matches("\\d{10}");
+        if (request == null) {
+            throw new InvalidBookException(
+                    "Book request cannot be null."
+            );
+        }
+
+        validateBookFields(
+                request.getTitle(),
+                request.getAuthor(),
+                request.getIsbn(),
+                request.getPublicationYear()
+        );
+    }
+
+    private void validateBookFields(
+            String title,
+            String author,
+            String isbn,
+            int publicationYear
+    ) {
+
+        bookValidator.validateRequiredField(title, "Title");
+        bookValidator.validateLength(title, 150, "Title");
+
+        bookValidator.validateRequiredField(author, "Author");
+        bookValidator.validateLength(author, 100, "Author");
+
+        bookValidator.validateIsbn(isbn);
+        bookValidator.validatePublicationYear(publicationYear);
     }
 
     @Override
@@ -104,22 +125,14 @@ public class BookServiceImpl implements BookService {
 
         return bookRepository.findAll()
                 .stream()
-                .map(book -> new BookResponseDto(
-                        book.getId(),
-                        book.getTitle(),
-                        book.getAuthor(),
-                        book.getIsbn(),
-                        book.getPublicationYear()
-                ))
+                .map(this::toResponseDto)
                 .toList();
     }
 
     @Override
     public void validateIsbnForRegistration(String isbn) {
 
-        if (!isValidIsbn(isbn)) {
-            throw new InvalidBookException("Invalid ISBN format.");
-        }
+        bookValidator.validateIsbn(isbn);
 
         if (bookRepository.findByIsbn(isbn).isPresent()) {
             throw new DuplicateIsbnException(isbn);
@@ -136,38 +149,13 @@ public class BookServiceImpl implements BookService {
                         )
                 );
 
-        return new BookResponseDto(
-                book.getId(),
-                book.getTitle(),
-                book.getAuthor(),
-                book.getIsbn(),
-                book.getPublicationYear()
-        );
-    }
-
-    private void validateBookUpdate(BookUpdateRequestDto request) {
-
-        if (request == null) {
-            throw new InvalidBookException("Book request cannot be null.");
-        }
-
-        exceptionHandler.validateRequiredField(request.getTitle(), "Book title");
-        exceptionHandler.validateLength(request.getTitle(), 150, "Book title");
-
-        exceptionHandler.validateRequiredField(request.getAuthor(), "Author");
-        exceptionHandler.validateLength(request.getAuthor(), 100, "Author");
-
-        exceptionHandler.validateIsbn(request.getIsbn());
-
-        exceptionHandler.validatePublicationYear(request.getPublicationYear());
+        return toResponseDto(book);
     }
 
     @Override
     public BookResponseDto updateBook(BookUpdateRequestDto request) {
 
-        if (request == null) {
-            throw new InvalidBookException("Book request cannot be null.");
-        }
+        validateBookUpdate(request);
 
         Book book = bookRepository.findById(request.getId())
                 .orElseThrow(() ->
@@ -176,12 +164,12 @@ public class BookServiceImpl implements BookService {
                         )
                 );
 
-        validateBookUpdate(request);
-
         String stringIsbn = request.getIsbn();
 
         boolean duplicateIsbn = bookRepository.findByIsbn(stringIsbn)
-                .filter(existingBook -> !existingBook.getId().equals(book.getId()))
+                .filter(existingBook ->
+                        !existingBook.getId().equals(book.getId())
+                )
                 .isPresent();
 
         if (duplicateIsbn) {
@@ -195,13 +183,7 @@ public class BookServiceImpl implements BookService {
 
         bookRepository.update(book);
 
-        return new BookResponseDto(
-                book.getId(),
-                book.getTitle(),
-                book.getAuthor(),
-                book.getIsbn(),
-                book.getPublicationYear()
-        );
+        return toResponseDto(book);
     }
 
     @Override
@@ -212,5 +194,16 @@ public class BookServiceImpl implements BookService {
                     "Book not found with ID: " + id
             );
         }
+    }
+
+    private BookResponseDto toResponseDto(Book book) {
+
+        return new BookResponseDto(
+                book.getId(),
+                book.getTitle(),
+                book.getAuthor(),
+                book.getIsbn(),
+                book.getPublicationYear()
+        );
     }
 }

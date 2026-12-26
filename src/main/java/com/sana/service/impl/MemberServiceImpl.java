@@ -6,11 +6,13 @@ import com.sana.service.MemberService;
 import com.sana.dto.member.MemberCreateRequestDto;
 import com.sana.dto.member.MemberResponseDto;
 import com.sana.dto.member.MemberUpdateRequestDto;
-import com.sana.exception.LibraryExceptionHandler.LibraryException;
+import com.sana.exception.LibraryExceptions.LibraryException;
 import com.sana.model.Member;
+import com.sana.service.validator.MemberValidator;
 import com.sana.util.LibraryIdGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Qualifier;
+import com.sana.exception.LibraryExceptions.MemberNotFoundException;
 
 import java.util.List;
 
@@ -19,13 +21,15 @@ public class MemberServiceImpl implements MemberService {
 
     private final MemberRepository memberRepository;
     private final LibraryIdGenerator idGenerator;
+    private final MemberValidator memberValidator;
 
     public MemberServiceImpl(
             MemberRepository memberRepository,
-            @Qualifier("memberIdGenerator") LibraryIdGenerator idGenerator) {
+            @Qualifier("memberIdGenerator") LibraryIdGenerator idGenerator, MemberValidator memberValidator) {
 
         this.memberRepository = memberRepository;
         this.idGenerator = idGenerator;
+        this.memberValidator = memberValidator;
     }
 
 
@@ -33,7 +37,7 @@ public class MemberServiceImpl implements MemberService {
     public void validateMember(Long memberId) {
 
         if (!memberRepository.exists(memberId)) {
-            throw new LibraryException(
+            throw new MemberNotFoundException(
                     "Member not found with ID: " + memberId
             );
         }
@@ -82,7 +86,9 @@ public class MemberServiceImpl implements MemberService {
 
         Member member = memberRepository.findById(id)
                 .orElseThrow(() ->
-                        new LibraryException("Member not found with ID: " + id)
+                        new MemberNotFoundException(
+                                "Member not found with ID: " + id
+                        )
                 );
 
         return new MemberResponseDto(
@@ -96,18 +102,14 @@ public class MemberServiceImpl implements MemberService {
     @Override
     public MemberResponseDto updateMember(MemberUpdateRequestDto request) {
 
-        if (request == null) {
-            throw new LibraryException("Member request cannot be null.");
-        }
+        validateMemberUpdate(request);
 
         Member member = memberRepository.findById(request.getId())
                 .orElseThrow(() ->
-                        new LibraryException(
+                        new MemberNotFoundException(
                                 "Member not found with ID: " + request.getId()
                         )
                 );
-
-        validateMemberUpdate(request);
 
         member.setName(request.getName().trim());
         member.setFamily(request.getFamily().trim());
@@ -125,8 +127,9 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public void deleteMember(Long id) {
+
         if (!memberRepository.deleteById(id)) {
-            throw new LibraryException(
+            throw new MemberNotFoundException(
                     "Member not found with ID: " + id
             );
         }
@@ -138,47 +141,26 @@ public class MemberServiceImpl implements MemberService {
             throw new LibraryException("Member request cannot be null.");
         }
 
-        if (request.getName() == null || request.getName().isBlank()) {
-            throw new LibraryException("Name cannot be empty.");
-        }
+        memberValidator.validateRequiredField(request.getName(), "Name");
+        memberValidator.validateLength(request.getName(), 150, "Name");
 
-        if (request.getName().trim().length() > 150) {
-            throw new LibraryException("Name cannot exceed 150 characters.");
-        }
+        memberValidator.validateRequiredField(request.getFamily(), "Family");
+        memberValidator.validateLength(request.getFamily(), 100, "Family");
 
-        if (request.getFamily() == null || request.getFamily().isBlank()) {
-            throw new LibraryException("Family cannot be empty.");
-        }
-
-        if (request.getFamily().trim().length() > 100) {
-            throw new LibraryException("Family cannot exceed 100 characters.");
-        }
-
-        if (request.getAge() < 18) {
-            throw new LibraryException("Age cannot be less than 18.");
-        }
+        memberValidator.validateAge(request.getAge());
     }
-
     private void validateMemberUpdate(MemberUpdateRequestDto request) {
 
-        if (request.getName() == null || request.getName().isBlank()) {
-            throw new LibraryException("Name cannot be empty.");
+        if (request == null) {
+            throw new LibraryException("Member request cannot be null.");
         }
 
-        if (request.getName().trim().length() > 150) {
-            throw new LibraryException("Name cannot exceed 150 characters.");
-        }
+        memberValidator.validateRequiredField(request.getName(), "Name");
+        memberValidator.validateLength(request.getName(), 150, "Name");
 
-        if (request.getFamily() == null || request.getFamily().isBlank()) {
-            throw new LibraryException("Family cannot be empty.");
-        }
+        memberValidator.validateRequiredField(request.getFamily(), "Family");
+        memberValidator.validateLength(request.getFamily(), 100, "Family");
 
-        if (request.getFamily().trim().length() > 100) {
-            throw new LibraryException("Family cannot exceed 100 characters.");
-        }
-
-        if (request.getAge() < 18) {
-            throw new LibraryException("Age cannot be less than 18.");
-        }
+        memberValidator.validateAge(request.getAge());
     }
 }

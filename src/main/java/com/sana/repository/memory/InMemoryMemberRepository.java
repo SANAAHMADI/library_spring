@@ -2,9 +2,13 @@ package com.sana.repository.memory;
 
 import com.sana.repository.MemberRepository;
 import com.sana.model.Member;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Repository;
 
 import java.util.*;
 
+@Repository
+@Profile("memory")
 public class InMemoryMemberRepository implements MemberRepository {
 
     private final Map<Long, Member> members = new LinkedHashMap<>();
